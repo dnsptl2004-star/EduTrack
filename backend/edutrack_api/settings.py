@@ -78,6 +78,9 @@ JWT_SECRET = os.getenv('JWT_SECRET', SECRET_KEY)
 JWT_EXPIRES_IN = os.getenv('JWT_EXPIRES_IN', '1h')
 
 REST_FRAMEWORK = {
+    'DEFAULT_RENDERER_CLASSES': (
+        'rest_framework.renderers.JSONRenderer',
+    ),
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'core.authentication.JWTAuthentication',
     ),
