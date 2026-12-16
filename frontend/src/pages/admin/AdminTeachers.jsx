@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, Briefcase } from 'lucide-react';
+import { Plus, Briefcase } from 'lucide-react';
 import api, { getErrorMessage } from '../../api/client';
 import { useToast } from '../../hooks/useToast';
 import Card from '../../components/Card';
@@ -103,9 +103,6 @@ export default function AdminTeachers() {
         <div className="flex items-center gap-1">
           <Button size="sm" variant="ghost" onClick={() => viewWorkload(r.id)} title="View Workload">
             <Briefcase className="h-4 w-4 text-blue-600" />
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(r)} title="Deactivate">
-            <Trash2 className="h-4 w-4 text-red-600" />
           </Button>
         </div>
       ),

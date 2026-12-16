@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Upload, Trash2, Edit2, Eye } from 'lucide-react';
+import { Plus, Upload, Edit2, Eye } from 'lucide-react';
 import api, { getErrorMessage } from '../../api/client';
 import { useToast } from '../../hooks/useToast';
 import Card from '../../components/Card';
@@ -235,9 +235,6 @@ export default function AdminStudents() {
           </Button>
           <Button size="sm" variant="ghost" onClick={() => openEdit(r)} title="Edit student">
             <Edit2 className="h-4 w-4" />
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(r)} title="Deactivate">
-            <Trash2 className="h-4 w-4 text-red-600" />
           </Button>
         </div>
       ),

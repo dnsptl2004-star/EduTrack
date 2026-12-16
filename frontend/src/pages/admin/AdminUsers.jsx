@@ -118,9 +118,6 @@ export default function AdminUsers() {
               label: 'Actions',
               render: (r) => (
                 <div className="flex items-center gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => toggleStatus(r)}>
-                    {r.is_active ? 'Deactivate' : 'Activate'}
-                  </Button>
                   <Button size="sm" variant="ghost" onClick={() => { setResetTarget(r); setNewPassword('Demo@123'); }} title="Reset password">
                     <KeyRound className="h-4 w-4" />
                   </Button>
