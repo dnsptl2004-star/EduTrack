@@ -11,10 +11,14 @@ const apiRoutes = require('./routes');
 
 const app = express();
 
+// Trust reverse proxy (Render/Nginx) so express-rate-limit reads real client IP
+app.set('trust proxy', 1);
+
 const allowedOrigins = env.corsOrigin
   .split(',')
   .map((o) => o.trim())
-  .filter(Boolean);
+  .filter(Boolean)
+  .map((o) => (o.startsWith('http://') || o.startsWith('https://') ? o : `https://${o}`));
 if (allowedOrigins.includes('http://localhost:5173') && !allowedOrigins.includes('http://127.0.0.1:5173')) {
   allowedOrigins.push('http://127.0.0.1:5173');
 }
@@ -24,6 +28,10 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      // Allow Render static-site preview/generated subdomain for EduTrack frontend
+      if (env.nodeEnv === 'production' && /^https:\/\/edutrack-web(?:-[a-z0-9]+)?\.onrender\.com$/i.test(origin)) {
         return callback(null, true);
       }
       return callback(new Error('Not allowed by CORS'));
