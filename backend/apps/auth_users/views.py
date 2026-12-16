@@ -260,3 +260,31 @@ class UserResetPasswordView(APIView):
         execute('UPDATE users SET password_hash = %s WHERE id = %s', [pw_hash, user_id])
         log_audit(request.user.id, 'USER_PASSWORD_RESET', 'users', user_id, {'email': rows[0]['email']}, get_client_ip(request))
         return api_response('User password reset successfully')
+
+
+class UserDetailView(APIView):
+    permission_classes = [require_roles('admin')]
+
+    def delete(self, request, user_id):
+        if int(user_id) == int(request.user.id):
+            raise ApiError(400, 'You cannot delete your own admin account')
+        rows = query('SELECT id, email, role FROM users WHERE id = %s AND is_active = 1 LIMIT 1', [user_id])
+        if not rows:
+            raise ApiError(404, 'User not found')
+
+        from core.db import with_transaction
+        with with_transaction():
+            execute('UPDATE students SET is_active = 0 WHERE user_id = %s', [user_id])
+            execute('UPDATE teachers SET is_active = 0 WHERE user_id = %s', [user_id])
+            execute('UPDATE guardians SET is_active = 0 WHERE user_id = %s', [user_id])
+            execute('UPDATE users SET is_active = 0 WHERE id = %s', [user_id])
+
+        log_audit(
+            request.user.id,
+            'USER_DELETED',
+            'users',
+            user_id,
+            {'email': rows[0]['email'], 'role': rows[0]['role']},
+            get_client_ip(request),
+        )
+        return api_response('User deleted successfully')

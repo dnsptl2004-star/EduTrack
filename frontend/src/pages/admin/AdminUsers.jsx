@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, KeyRound } from 'lucide-react';
+import { Plus, KeyRound, Trash2 } from 'lucide-react';
 import api, { getErrorMessage } from '../../api/client';
+import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
@@ -8,10 +9,12 @@ import FormInput from '../../components/FormInput';
 import Select from '../../components/Select';
 import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import Badge from '../../components/Badge';
 import ErrorAlert from '../../components/ErrorAlert';
 
 export default function AdminUsers() {
+  const { user: currentUser } = useAuth();
   const { showToast } = useToast();
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState(null);
@@ -23,6 +26,7 @@ export default function AdminUsers() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [newPassword, setNewPassword] = useState('Demo@123');
   const [form, setForm] = useState({ fullName: '', email: '', password: 'Demo@123', role: 'admin', phone: '' });
 
@@ -77,6 +81,18 @@ export default function AdminUsers() {
     }
   }
 
+  async function handleDeleteUser() {
+    if (!deleteTarget) return;
+    try {
+      await api.delete(`/users/${deleteTarget.id}`);
+      showToast('User deleted successfully');
+      setDeleteTarget(null);
+      load();
+    } catch (err) {
+      showToast(getErrorMessage(err), 'error');
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -124,6 +140,11 @@ export default function AdminUsers() {
                   <Button size="sm" variant="ghost" onClick={() => { setResetTarget(r); setNewPassword('Demo@123'); }} title="Reset password">
                     <KeyRound className="h-4 w-4" />
                   </Button>
+                  {Number(r.id) !== Number(currentUser?.id) && (
+                    <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(r)} title="Delete user">
+                      <Trash2 className="h-4 w-4 text-red-600" />
+                    </Button>
+                  )}
                 </div>
               ),
             },
@@ -153,6 +174,15 @@ export default function AdminUsers() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteUser}
+        title="Delete User"
+        message={`Are you sure you want to delete ${deleteTarget?.full_name} (${deleteTarget?.role})?`}
+        confirmLabel="Delete"
+      />
     </div>
   );
 }
