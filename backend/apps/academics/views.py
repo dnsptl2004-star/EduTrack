@@ -404,13 +404,18 @@ class StudentDetailView(APIView):
     def delete(self, request, student_id):
         _require_admin(request.user)
         with with_transaction():
-            existing = query('SELECT id, user_id FROM students WHERE id = %s AND is_active = 1 LIMIT 1', [student_id])
+            existing = query('SELECT id, user_id FROM students WHERE id = %s LIMIT 1', [student_id])
             if not existing:
                 raise ApiError(404, 'Student not found')
-            execute('UPDATE students SET is_active = 0 WHERE id = %s', [student_id])
-            execute('UPDATE users SET is_active = 0 WHERE id = %s', [existing[0]['user_id']])
+            uid = existing[0]['user_id']
+            execute('DELETE FROM marks WHERE student_id = %s', [student_id])
+            execute('DELETE FROM attendance WHERE student_id = %s', [student_id])
+            execute('DELETE FROM assignment_submissions WHERE student_id = %s', [student_id])
+            execute('DELETE FROM student_guardian WHERE student_id = %s', [student_id])
+            execute('DELETE FROM students WHERE id = %s', [student_id])
+            execute('DELETE FROM users WHERE id = %s', [uid])
         log_audit(request.user.id, 'STUDENT_DELETED', 'students', student_id, None, get_client_ip(request))
-        return api_response('Student deactivated successfully')
+        return api_response('Student removed permanently')
 
 
 class StudentGuardianView(APIView):
@@ -578,13 +583,20 @@ class TeacherDetailView(APIView):
 
     def delete(self, request, teacher_id):
         with with_transaction():
-            existing = query('SELECT id, user_id FROM teachers WHERE id = %s AND is_active = 1 LIMIT 1', [teacher_id])
+            existing = query('SELECT id, user_id FROM teachers WHERE id = %s LIMIT 1', [teacher_id])
             if not existing:
                 raise ApiError(404, 'Teacher not found')
-            execute('UPDATE teachers SET is_active = 0 WHERE id = %s', [teacher_id])
-            execute('UPDATE users SET is_active = 0 WHERE id = %s', [existing[0]['user_id']])
+            uid = existing[0]['user_id']
+            execute('DELETE sub FROM assignment_submissions sub JOIN assignments a ON a.id = sub.assignment_id WHERE a.teacher_id = %s', [teacher_id])
+            execute('DELETE FROM assignments WHERE teacher_id = %s', [teacher_id])
+            execute('DELETE FROM timetable WHERE teacher_id = %s', [teacher_id])
+            execute('DELETE FROM teacher_assignments WHERE teacher_id = %s', [teacher_id])
+            execute('DELETE FROM teachers WHERE id = %s', [teacher_id])
+            execute('UPDATE attendance SET marked_by = %s WHERE marked_by = %s', [request.user.id, uid])
+            execute('UPDATE marks SET entered_by = %s WHERE entered_by = %s', [request.user.id, uid])
+            execute('DELETE FROM users WHERE id = %s', [uid])
         log_audit(request.user.id, 'TEACHER_DELETED', 'teachers', teacher_id, None, get_client_ip(request))
-        return api_response('Teacher deactivated successfully')
+        return api_response('Teacher removed permanently')
 
 
 class TeacherWorkloadView(APIView):

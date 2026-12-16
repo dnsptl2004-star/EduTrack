@@ -268,16 +268,41 @@ class UserDetailView(APIView):
     def delete(self, request, user_id):
         if int(user_id) == int(request.user.id):
             raise ApiError(400, 'You cannot delete your own admin account')
-        rows = query('SELECT id, email, role FROM users WHERE id = %s AND is_active = 1 LIMIT 1', [user_id])
+        rows = query('SELECT id, email, role FROM users WHERE id = %s LIMIT 1', [user_id])
         if not rows:
             raise ApiError(404, 'User not found')
 
         from core.db import with_transaction
         with with_transaction():
-            execute('UPDATE students SET is_active = 0 WHERE user_id = %s', [user_id])
-            execute('UPDATE teachers SET is_active = 0 WHERE user_id = %s', [user_id])
-            execute('UPDATE guardians SET is_active = 0 WHERE user_id = %s', [user_id])
-            execute('UPDATE users SET is_active = 0 WHERE id = %s', [user_id])
+            st_rows = query('SELECT id FROM students WHERE user_id = %s', [user_id])
+            for st in st_rows:
+                sid = st['id']
+                execute('DELETE FROM marks WHERE student_id = %s', [sid])
+                execute('DELETE FROM attendance WHERE student_id = %s', [sid])
+                execute('DELETE FROM assignment_submissions WHERE student_id = %s', [sid])
+                execute('DELETE FROM student_guardian WHERE student_id = %s', [sid])
+                execute('DELETE FROM students WHERE id = %s', [sid])
+
+            t_rows = query('SELECT id FROM teachers WHERE user_id = %s', [user_id])
+            for t in t_rows:
+                tid = t['id']
+                execute('DELETE sub FROM assignment_submissions sub JOIN assignments a ON a.id = sub.assignment_id WHERE a.teacher_id = %s', [tid])
+                execute('DELETE FROM assignments WHERE teacher_id = %s', [tid])
+                execute('DELETE FROM timetable WHERE teacher_id = %s', [tid])
+                execute('DELETE FROM teacher_assignments WHERE teacher_id = %s', [tid])
+                execute('DELETE FROM teachers WHERE id = %s', [tid])
+
+            g_rows = query('SELECT id FROM guardians WHERE user_id = %s', [user_id])
+            for g in g_rows:
+                execute('DELETE FROM student_guardian WHERE guardian_id = %s', [g['id']])
+                execute('DELETE FROM guardians WHERE id = %s', [g['id']])
+
+            execute('UPDATE attendance SET marked_by = %s WHERE marked_by = %s', [request.user.id, user_id])
+            execute('UPDATE marks SET entered_by = %s WHERE entered_by = %s', [request.user.id, user_id])
+            execute('UPDATE announcements SET created_by = %s WHERE created_by = %s', [request.user.id, user_id])
+            execute('UPDATE assignment_submissions SET graded_by = NULL WHERE graded_by = %s', [user_id])
+            execute('UPDATE audit_logs SET user_id = NULL WHERE user_id = %s', [user_id])
+            execute('DELETE FROM users WHERE id = %s', [user_id])
 
         log_audit(
             request.user.id,
@@ -287,4 +312,4 @@ class UserDetailView(APIView):
             {'email': rows[0]['email'], 'role': rows[0]['role']},
             get_client_ip(request),
         )
-        return api_response('User deleted successfully')
+        return api_response('User removed permanently')
