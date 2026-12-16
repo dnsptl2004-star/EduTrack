@@ -93,3 +93,20 @@ class EduTrackDjangoApiTests(SimpleTestCase):
             'endTime': '09:55',
         }, format='json')
         self.assertEqual(res.status_code, 409)
+
+    @patch('apps.assessments.views.query')
+    @patch('core.authentication.query')
+    def test_reports_pdf_and_csv_do_not_404(self, mock_auth_query, mock_assess_query):
+        mock_auth_query.return_value = [{'id': 1, 'full_name': 'Admin', 'email': 'admin@edutrack.edu', 'role': 'admin', 'phone': None, 'is_active': 1}]
+        mock_assess_query.return_value = [
+            {'admission_no': 'ADM1', 'full_name': 'Aarav', 'class_name': 'MCA', 'section_name': 'A', 'total_days': 20, 'attended_days': 19, 'percentage': 95}
+        ]
+        token = make_token(1, 'admin')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+        pdf_res = self.client.get('/api/reports/attendance?format=pdf')
+        csv_res = self.client.get('/api/reports/attendance?format=csv')
+        self.assertEqual(pdf_res.status_code, 200)
+        self.assertEqual(pdf_res['Content-Type'], 'application/pdf')
+        self.assertEqual(pdf_res.content[:4], b'%PDF')
+        self.assertEqual(csv_res.status_code, 200)
+        self.assertEqual(csv_res['Content-Type'], 'text/csv')
