@@ -1,0 +1,80 @@
+{
+  "info": {
+    "name": "EduTrack Academic Management API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete Postman collection for EduTrack MCA Project API"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health & Auth",
+      "item": [
+        { "name": "Health Check", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        {
+          "name": "Login (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@edutrack.edu\",\n  \"password\": \"Demo@123\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        { "name": "Get Me", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" } },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"Demo@123\",\n  \"newPassword\": \"Demo@123\"\n}" },
+            "url": "{{baseUrl}}/auth/change-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users & Academics",
+      "item": [
+        { "name": "List Users", "request": { "method": "GET", "url": "{{baseUrl}}/users?page=1&limit=10" } },
+        { "name": "List Classes", "request": { "method": "GET", "url": "{{baseUrl}}/academics/classes" } },
+        { "name": "List Sections", "request": { "method": "GET", "url": "{{baseUrl}}/academics/sections" } },
+        { "name": "List Subjects", "request": { "method": "GET", "url": "{{baseUrl}}/academics/subjects" } }
+      ]
+    },
+    {
+      "name": "Students & Teachers",
+      "item": [
+        { "name": "List Students", "request": { "method": "GET", "url": "{{baseUrl}}/students?page=1&limit=10" } },
+        { "name": "Get Student #1", "request": { "method": "GET", "url": "{{baseUrl}}/students/1" } },
+        { "name": "List Teachers", "request": { "method": "GET", "url": "{{baseUrl}}/teachers" } },
+        { "name": "Teacher #1 Workload", "request": { "method": "GET", "url": "{{baseUrl}}/teachers/1/workload" } }
+      ]
+    },
+    {
+      "name": "Attendance, Timetable & Assignments",
+      "item": [
+        { "name": "Attendance Defaulters", "request": { "method": "GET", "url": "{{baseUrl}}/attendance/defaulters?threshold=75" } },
+        { "name": "Student #1 Attendance", "request": { "method": "GET", "url": "{{baseUrl}}/attendance/student/1" } },
+        { "name": "Get Timetable", "request": { "method": "GET", "url": "{{baseUrl}}/timetable?sectionId=1" } },
+        { "name": "List Assignments", "request": { "method": "GET", "url": "{{baseUrl}}/assignments" } }
+      ]
+    },
+    {
+      "name": "Exams, Dashboards, Reports & Audit",
+      "item": [
+        { "name": "List Exams", "request": { "method": "GET", "url": "{{baseUrl}}/exams" } },
+        { "name": "Exam #1 Results", "request": { "method": "GET", "url": "{{baseUrl}}/exams/1/results" } },
+        { "name": "Download Report Card PDF", "request": { "method": "GET", "url": "{{baseUrl}}/exams/1/student/1/report-card.pdf" } },
+        { "name": "Admin Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/admin" } },
+        { "name": "Reports - Defaulters CSV", "request": { "method": "GET", "url": "{{baseUrl}}/reports/defaulters?format=csv" } },
+        { "name": "Audit Logs", "request": { "method": "GET", "url": "{{baseUrl}}/audit-logs" } }
+      ]
+    }
+  ]
+}
