@@ -36,10 +36,10 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      // Allow Render and Vercel preview/production subdomains for EduTrack frontend
+      // Allow Render and Vercel preview/production subdomains for EduTrack
       if (
         env.nodeEnv === 'production' &&
-        (/^https:\/\/edutrack-web(?:-[a-z0-9]+)?\.onrender\.com$/i.test(origin) ||
+        (/^https:\/\/edutrack(?:-[a-z0-9-]+)?\.onrender\.com$/i.test(origin) ||
           /^https:\/\/edutrack(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin))
       ) {
         return callback(null, true);
