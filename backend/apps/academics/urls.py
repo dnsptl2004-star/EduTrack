@@ -1,0 +1,46 @@
+from django.urls import path
+from .views import (
+    ClassDetailView,
+    ClassSubjectDetailView,
+    ClassSubjectsView,
+    ClassesView,
+    SectionDetailView,
+    SectionsView,
+    SessionCurrentView,
+    SessionsView,
+    StudentBulkImportView,
+    StudentDetailView,
+    StudentGuardianView,
+    StudentsView,
+    SubjectDetailView,
+    SubjectsView,
+    TeacherAssignmentDetailView,
+    TeacherAssignmentsView,
+    TeacherDetailView,
+    TeacherWorkloadView,
+    TeachersView,
+)
+
+urlpatterns = [
+    path('academics/sessions', SessionsView.as_view()),
+    path('academics/sessions/<int:session_id>/current', SessionCurrentView.as_view()),
+    path('academics/classes', ClassesView.as_view()),
+    path('academics/classes/<int:class_id>', ClassDetailView.as_view()),
+    path('academics/sections', SectionsView.as_view()),
+    path('academics/sections/<int:section_id>', SectionDetailView.as_view()),
+    path('academics/subjects', SubjectsView.as_view()),
+    path('academics/subjects/<int:subject_id>', SubjectDetailView.as_view()),
+    path('academics/class-subjects', ClassSubjectsView.as_view()),
+    path('academics/class-subjects/<int:cs_id>', ClassSubjectDetailView.as_view()),
+
+    path('students', StudentsView.as_view()),
+    path('students/bulk-import', StudentBulkImportView.as_view()),
+    path('students/<int:student_id>', StudentDetailView.as_view()),
+    path('students/<int:student_id>/guardians', StudentGuardianView.as_view()),
+
+    path('teachers/assignments', TeacherAssignmentsView.as_view()),
+    path('teachers/assignments/<int:assignment_id>', TeacherAssignmentDetailView.as_view()),
+    path('teachers', TeachersView.as_view()),
+    path('teachers/<int:teacher_id>', TeacherDetailView.as_view()),
+    path('teachers/<int:teacher_id>/workload', TeacherWorkloadView.as_view()),
+]

@@ -1,29 +1,26 @@
 @echo off
 setlocal
 echo ===================================================
-echo   EduTrack - Project Setup (Install, DB, Seed)
+echo   EduTrack - Project Setup (Python Django + React)
 echo ===================================================
 
 if not exist "backend\.env" (
-    echo [1/4] Creating backend\.env from backend\.env.example...
+    echo [1/3] Creating backend\.env from backend\.env.example...
     copy "backend\.env.example" "backend\.env" >nul
     echo IMPORTANT: Update DB_PASSWORD in backend\.env if your MySQL requires a password.
 ) else (
-    echo [1/4] Found existing backend\.env.
+    echo [1/3] Found existing backend\.env.
 )
 
-echo [2/4] Installing backend dependencies...
-pushd backend
-call npm install
+echo [2/3] Installing Python Django backend dependencies...
+pip install -r backend\requirements.txt
 if errorlevel 1 (
-    popd
-    echo ERROR: Backend npm install failed.
+    echo ERROR: pip install failed.
     pause
     exit /b 1
 )
-popd
 
-echo [3/4] Installing frontend dependencies...
+echo [3/3] Installing frontend dependencies...
 pushd frontend
 call npm install
 if errorlevel 1 (
@@ -33,14 +30,6 @@ if errorlevel 1 (
     exit /b 1
 )
 popd
-
-echo [4/4] Creating database, applying schema.sql, and seeding demo data...
-node database\init-db.js
-if errorlevel 1 (
-    echo ERROR: Database setup failed. Verify DB credentials in backend\.env and ensure MySQL is running.
-    pause
-    exit /b 1
-)
 
 echo.
 echo ===================================================
