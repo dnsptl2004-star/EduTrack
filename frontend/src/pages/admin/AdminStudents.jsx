@@ -449,9 +449,9 @@ export default function AdminStudents() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         loading={submitting}
-        title="Deactivate Student"
-        message={`Are you sure you want to soft-delete ${deleteTarget?.full_name}?`}
-        confirmLabel="Deactivate"
+        title="Remove Student"
+        message={`Are you sure you want to remove ${deleteTarget?.full_name}?`}
+        confirmLabel="Remove"
       />
     </div>
   );

@@ -181,9 +181,9 @@ export default function AdminTeachers() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         loading={submitting}
-        title="Deactivate Teacher"
-        message={`Deactivate ${deleteTarget?.full_name}?`}
-        confirmLabel="Deactivate"
+        title="Remove Teacher"
+        message={`Are you sure you want to remove ${deleteTarget?.full_name}?`}
+        confirmLabel="Remove"
       />
     </div>
   );
