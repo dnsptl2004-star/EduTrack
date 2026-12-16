@@ -1,9 +1,16 @@
 import axios from 'axios';
 
 function resolveApiBaseUrl() {
-  const raw = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').trim().replace(/\/+$/, '');
-  const withProtocol = raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`;
-  return withProtocol.endsWith('/api') ? withProtocol : `${withProtocol}/api`;
+  const envUrl = (import.meta.env.VITE_API_URL || '').trim();
+  if (envUrl) {
+    const raw = envUrl.replace(/\/+$/, '');
+    const withProtocol = raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`;
+    return withProtocol.endsWith('/api') ? withProtocol : `${withProtocol}/api`;
+  }
+  if (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+    return '/api';
+  }
+  return 'http://localhost:5000/api';
 }
 
 const API_BASE_URL = resolveApiBaseUrl();

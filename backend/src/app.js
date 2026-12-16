@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -23,7 +25,11 @@ if (allowedOrigins.includes('http://localhost:5173') && !allowedOrigins.includes
   allowedOrigins.push('http://127.0.0.1:5173');
 }
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  })
+);
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -62,6 +68,16 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.use('/api', apiRoutes);
+
+// Serve built React frontend in single-service deployments (e.g., Render)
+const frontendDistDir = path.resolve(__dirname, '../../frontend/dist');
+const frontendIndexFile = path.join(frontendDistDir, 'index.html');
+if (env.nodeEnv !== 'test' && fs.existsSync(frontendIndexFile)) {
+  app.use(express.static(frontendDistDir));
+  app.get(/^\/(?!api(?:\/|$)).*/, (req, res) => {
+    res.sendFile(frontendIndexFile);
+  });
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);
