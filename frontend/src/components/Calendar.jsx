@@ -25,27 +25,27 @@ export default function Calendar({ month, records = [] }) {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-slate-500">
+      <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-[11px] sm:text-xs font-semibold text-slate-500">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
           <div key={day} className="py-1">
             {day}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1.5">
+      <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {cells.map((day, idx) => {
-          if (!day) return <div key={`empty-${idx}`} className="h-14 rounded-lg bg-slate-50/60" />;
+          if (!day) return <div key={`empty-${idx}`} className="h-12 sm:h-14 rounded-lg bg-slate-50/60" />;
           const dateStr = `${yearStr}-${monthStr}-${String(day).padStart(2, '0')}`;
           const status = recordMap.get(dateStr);
           return (
             <div
               key={dateStr}
-              className={`flex h-14 flex-col items-center justify-center rounded-lg border text-xs ${
+              className={`flex h-12 sm:h-14 flex-col items-center justify-center rounded-lg border text-[11px] sm:text-xs ${
                 status ? statusStyles[status] : 'border-slate-200 bg-white text-slate-600'
               }`}
             >
               <span className="font-semibold">{day}</span>
-              {status && <span className="text-[10px] capitalize">{status}</span>}
+              {status && <span className="text-[9px] sm:text-[10px] capitalize truncate max-w-full px-0.5">{status}</span>}
             </div>
           );
         })}

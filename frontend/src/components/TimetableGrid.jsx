@@ -145,7 +145,51 @@ export default function TimetableGrid({
       {viewMode === 'list' ? (
         <DataTable data={slots} columns={listColumns} />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <>
+          {/* Mobile Day-by-Day Card Stack */}
+          <div className="space-y-4 md:hidden">
+            {days.map((day) => {
+              const daySlots = periods
+                .flatMap((p) => (cellMap.get(`${day}::${p.period}`) || []).map((s) => ({ ...s, _p: p })))
+                .sort((a, b) => a._p.period - b._p.period);
+              return (
+                <div key={day} className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                  <div className="bg-slate-900 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white">
+                    {day}
+                  </div>
+                  {daySlots.length === 0 ? (
+                    <p className="p-4 text-xs text-slate-400">No lectures scheduled</p>
+                  ) : (
+                    <div className="divide-y divide-slate-100 p-2 space-y-2">
+                      {daySlots.map((slot) => {
+                        const idx = getThemeIndex(slot.subject_code);
+                        return (
+                          <div key={slot.id} className={`rounded-xl border p-3 text-xs ${SUBJECT_THEMES[idx]}`}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${BADGE_THEMES[idx]}`}>
+                                {slot.subject_code}
+                              </span>
+                              <span className="font-semibold text-slate-600">
+                                P{slot._p.period} ({slot._p.start}–{slot._p.end})
+                              </span>
+                            </div>
+                            <p className="mt-1.5 font-bold text-slate-900">{slot.subject_name}</p>
+                            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                              <span>{role === 'teacher' ? `${slot.class_name} - Sec ${slot.section_name}` : slot.teacher_name}</span>
+                              {slot.room_no && <span className="font-medium">{slot.room_no}</span>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Weekly Matrix */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
           <table className="min-w-[820px] w-full border-collapse text-left text-xs">
             <thead>
               <tr className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white">
@@ -249,6 +293,7 @@ export default function TimetableGrid({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

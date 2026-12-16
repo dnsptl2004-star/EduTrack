@@ -176,8 +176,8 @@ export default function DashboardLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-sm lg:px-8">
+      <div className="flex flex-1 flex-col min-w-0 overflow-x-hidden">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-sm sm:px-4 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -200,7 +200,7 @@ export default function DashboardLayout() {
 
           <div className="flex items-center gap-4">
             {user?.role === 'parent' && user?.children?.length > 0 && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                 <label htmlFor="child-switcher" className="hidden text-xs font-semibold text-slate-500 sm:inline">
                   Viewing Child:
                 </label>
@@ -208,7 +208,7 @@ export default function DashboardLayout() {
                   id="child-switcher"
                   value={selectedChildId || ''}
                   onChange={(e) => setSelectedChildId(Number(e.target.value))}
-                  className="rounded-xl border border-blue-200 bg-blue-50/80 px-3 py-1.5 text-xs font-semibold text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="max-w-[145px] sm:max-w-none truncate rounded-xl border border-blue-200 bg-blue-50/80 px-2.5 py-1.5 text-xs font-semibold text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {user.children.map((ch) => (
                     <option key={ch.student_id} value={ch.student_id}>
