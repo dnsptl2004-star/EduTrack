@@ -31,7 +31,8 @@ ROOT_URLCONF = 'edutrack_api.urls'
 WSGI_APPLICATION = 'edutrack_api.wsgi.application'
 
 # SQLite3 Database Configuration
-SQLITE_PATH = os.getenv('SQLITE_PATH', str(BASE_DIR / 'db.sqlite3'))
+_raw_sqlite = os.getenv('SQLITE_PATH', 'db.sqlite3')
+SQLITE_PATH = _raw_sqlite if os.path.isabs(_raw_sqlite) else str(BASE_DIR / _raw_sqlite)
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
