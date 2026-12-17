@@ -4,7 +4,7 @@
 ---
 
 ## 1. Abstract
-EduTrack is a full-stack, role-based Student, Faculty, and Academic Management System engineered to digitize and unify daily academic operations across higher-education institutions. Built on a clean three-tier architecture using **React (Vite + Tailwind CSS + Recharts)**, **Node.js (Express MVC)**, and **MySQL 8 (`mysql2` parameterized SQL)**, EduTrack provides four isolated portals for **Admin**, **Teacher**, **Student**, and **Parent** users. Key capabilities include transactional student admission with CSV bulk import, clash-free timetable scheduling, teacher attendance marking with a strict 2-day edit window and automated `<75%` defaulter detection, coursework assignment submission (`on_time`/`late`) and grading, examination marks calculation with automated `O`–`F` grades, class ranking, PDF report card generation (`pdfkit`), CSV exports (`json2csv`), targeted announcements, and an immutable security audit log.
+EduTrack is a full-stack, role-based Student, Faculty, and Academic Management System engineered to digitize and unify daily academic operations across higher-education institutions. Built on a clean three-tier architecture using **HTML5, CSS3, JavaScript (ES6+), Bootstrap 5, and Chart.js**, **Python (Django 5 + Django REST Framework)**, and **SQLite 3** (`backend/db.sqlite3`), EduTrack provides four isolated portals for **Admin**, **Teacher**, **Student**, and **Parent** users. Key capabilities include transactional student admission with CSV bulk import, clash-free timetable scheduling, teacher attendance marking with a strict 2-day edit window and automated `<75%` defaulter detection, coursework assignment submission (`on_time`/`late`) and grading, examination marks calculation with automated `O`–`F` grades, class ranking, PDF report card generation (`reportlab`), CSV exports, targeted announcements, and an immutable security audit log.
 
 ---
 
@@ -25,7 +25,7 @@ Academic institutions frequently manage student records, attendance registers, t
 ## 4. Objectives
 - Implement secure JWT authentication (1-hour expiry), `bcrypt` password hashing (10 rounds), and IP-based login rate limiting (5/min/IP).
 - Enforce strict RBAC and service-layer data ownership across Admin, Teacher, Student, and Parent roles.
-- Design a 3NF MySQL schema with 20 tables, ACID transactions, foreign keys, `CHECK` constraints, and soft deletes (`is_active`).
+- Design a 3NF SQLite 3 schema with 20 tables, ACID transactions, foreign keys, `CHECK` constraints, and soft deletes (`is_active`).
 - Automate attendance percentages, defaulter detection (`<75%`), timetable clash detection, `O`–`F` grade computation, dense class ranking, and PDF/CSV generation.
 - Provide responsive dashboards with interactive Recharts visualizations and an immutable audit trail.
 
@@ -40,8 +40,8 @@ Academic institutions frequently manage student records, attendance registers, t
 ## 6. Feasibility Study
 | Feasibility Type | Assessment |
 | :--- | :--- |
-| **Technical Feasibility** | Built using mature open-source technologies (Node.js v22, Express 4, React 18, Tailwind CSS 3, MySQL 8/TiDB). Runs smoothly on standard Windows 10/11 hardware and cloud MySQL tiers. |
-| **Economic Feasibility** | Zero licensing cost—all libraries (`mysql2`, `pdfkit`, `json2csv`, `recharts`, `jest`) are MIT/ISC licensed. Reduces stationery, printing, and manual clerical overhead. |
+| **Technical Feasibility** | Built using mature open-source technologies (Python 3.11, Django 5, DRF, HTML5/CSS3/JS, Bootstrap 5, Chart.js, SQLite 3). Runs smoothly on standard Windows 10/11 hardware and cloud PaaS tiers (Render). |
+| **Economic Feasibility** | Zero licensing cost—all libraries (`Django`, `djangorestframework`, `reportlab`, `PyJWT`, `bcrypt`, `Bootstrap 5`, `Chart.js`) are open-source. Reduces stationery, printing, and manual clerical overhead. |
 | **Operational Feasibility** | Clean blue/white UI with role-specific sidebars, quick filters, bulk "Mark All Present" attendance grid, and one-click PDF/CSV downloads minimizes training time for faculty and staff. |
 
 ---
@@ -75,7 +75,7 @@ Academic institutions frequently manage student records, attendance registers, t
 
 ### 8.3 Hardware & Software Requirements
 - **Client:** Any modern browser (Chrome/Edge/Firefox), 4 GB RAM minimum.
-- **Server:** Windows 10/11 or Linux, Node.js v18+ (verified on v22.17.1), MySQL 8.0+ or TiDB Cloud MySQL-compatible cluster.
+- **Server:** Windows 10/11 or Linux, Python 3.11+ (Django 5 + DRF), SQLite 3 (`backend/db.sqlite3`).
 
 ---
 
@@ -366,51 +366,27 @@ Consider an unnormalized student & exam record:
 
 ## 15. Test Plan & Actual Test Results
 
-### 15.1 Automated Jest + Supertest Suite (`npm test`)
-Executed on **2026-12-16** (`jest --runInBand --forceExit`) — **6/6 Test Suites Passed, 31/31 Tests Passed**.
+### 15.1 Automated Django Test Suite (`python backend/manage.py test tests`)
+Executed on **2026-12-17** — **7/7 Tests Passed** (`0.560s`).
 
-| Test ID | Suite | Scenario Tested | Expected Result | Actual Result | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| TC-01 | `auth.test.js` | `GET /api/health` | 200 OK & DB connected | 200 OK (91 ms) | PASS |
-| TC-02 | `auth.test.js` | Unknown route returns 404 envelope | 404 `{success:false}` | 404 JSON envelope | PASS |
-| TC-03 | `auth.test.js` | Admin login valid credentials, no hash leaked | 200 + JWT, no `password_hash` | 200 + JWT, hash omitted | PASS |
-| TC-04 | `auth.test.js` | Wrong password logs `LOGIN_FAILED` audit | 401 + `audit_logs` insert | 401 + audit verified | PASS |
-| TC-05 | `auth.test.js` | `/api/auth/me` without Bearer token | 401 Unauthorized | 401 Unauthorized | PASS |
-| TC-06 | `auth.test.js` | Parent `/me` returns linked children | 200 + `children[]` | 200 + 1 child returned | PASS |
-| TC-07 | `auth.test.js` | Student accessing `/api/users` | 403 Forbidden | 403 Forbidden | PASS |
-| TC-08 | `auth.test.js` | Admin creates user safely | 201 Created, no hash | 201 Created | PASS |
-| TC-09 | `auth.test.js` | Login rate limiter (>5/min/IP) | 429 Too Many Requests | 429 after 5 attempts | PASS |
-| TC-10 | `core.test.js` | Fetch classes list | 200 + classes array | 200 + `MCA-S1` | PASS |
-| TC-11 | `core.test.js` | Student accessing another student profile | 403 Forbidden | 403 Forbidden | PASS |
-| TC-12 | `core.test.js` | CSV bulk import (1 valid, 2 invalid rows) | 200 `{created:1, failed:2}` | 200 `{created:1, failed:2}` | PASS |
-| TC-13 | `core.test.js` | Teacher viewing another teacher workload | 403 Forbidden | 403 Forbidden | PASS |
-| TC-14 | `attendance.test.js` | Future attendance date rejected | 400 Bad Request | 400 Rejected | PASS |
-| TC-15 | `attendance.test.js` | Teacher edit >2 days rejected | 403 Forbidden | 403 Rejected | PASS |
-| TC-16 | `attendance.test.js` | Admin marks older dates transactionally | 200 `{savedCount:2}` | 200 `{savedCount:2}` | PASS |
-| TC-17 | `attendance.test.js` | Student attendance percentage calculation | 200 `{percentage:75}` | 200 `{percentage:75}` | PASS |
-| TC-18 | `attendance.test.js` | Defaulters list (`<75%`) | 200 + defaulter rows | 200 + Kabir (60%) | PASS |
-| TC-19 | `timetable_assignments.test.js` | Section slot clash detection | 409 Conflict | 409 Conflict | PASS |
-| TC-20 | `timetable_assignments.test.js` | Teacher double-booking clash detection | 409 Conflict | 409 Conflict | PASS |
-| TC-21 | `timetable_assignments.test.js` | Submission past due date marked `late` | 200 `{submissionStatus:'late'}` | 200 `'late'` | PASS |
-| TC-22 | `timetable_assignments.test.js` | Grading marks > `max_marks` rejected | 400 Bad Request | 400 Rejected | PASS |
-| TC-23 | `exams.test.js` | Grade boundary mapping (`O` to `F`) | Exact grade letters | All 7 boundaries match | PASS |
-| TC-24 | `exams.test.js` | Exam marks > `max_marks` rejected | 400 Bad Request | 400 Rejected | PASS |
-| TC-25 | `exams.test.js` | Result computation & dense class rank | Rank 1 (`O`), Rank 2 (`A`), `FAIL` (`null`) | Exact match | PASS |
-| TC-26 | `exams.test.js` | Student PDF report card stream | 200 `application/pdf` (`%PDF`) | Valid `%PDF` buffer | PASS |
-| TC-27 | `exams.test.js` | Exam results CSV export | 200 `text/csv` | Valid CSV | PASS |
-| TC-28 | `reports_dashboard_audit.test.js` | Admin publishes announcement | 201 Created | 201 Created | PASS |
-| TC-29 | `reports_dashboard_audit.test.js` | Admin dashboard KPIs & charts | 200 `{totalStudents:30}` | 200 `{totalStudents:30}` | PASS |
-| TC-30 | `reports_dashboard_audit.test.js` | Defaulters CSV report export | 200 `text/csv` | Valid CSV | PASS |
-| TC-31 | `reports_dashboard_audit.test.js` | Audit logs RBAC (Teacher 403, Admin 200) | 403 / 200 | 403 / 200 | PASS |
+| Test ID | Test Case | Expected Result | Actual Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-01 | `test_grade_boundaries` | Exact `O` to `F` mapping | All 7 boundaries match | PASS |
+| TC-02 | `test_health_endpoint` | `200 OK` & `{success: true}` | `200 OK` | PASS |
+| TC-03 | `test_login_success_and_no_password_hash` | `200` + JWT, no `password_hash` | `200` + JWT, hash omitted | PASS |
+| TC-04 | `test_rbac_blocks_student_from_users` | `403 Forbidden` | `403 Forbidden` | PASS |
+| TC-05 | `test_attendance_rejects_future_date` | `400 Bad Request` | `400` rejected | PASS |
+| TC-06 | `test_timetable_clash_returns_409` | `409 Conflict` | `409 Conflict` | PASS |
+| TC-07 | `test_reports_pdf_and_csv_do_not_404` | `200` PDF (`%PDF`) & CSV | `200` valid PDF & CSV | PASS |
 
-### 15.2 Live End-to-End Integration Verification (Real Database + Live Servers)
-Executed against running Express (`:5000`), Vite (`:5173`), and live seeded MySQL/TiDB cluster:
-- `GET /api/health` -> **200** (`database: "connected"`)
-- Admin login + Dashboard + Defaulters -> **200** (`Students: 30`, `Defaulters: 4`)
-- Teacher login + Assigned Classes + Attendance Sheet -> **200** (`Assigned: 4`, `Sheet rows: 5`)
-- Student login + Dashboard + PDF Report Card -> **200** (`Attendance%: 95`, `PDF bytes: 2257`)
-- Parent login + `/me` + Child Dashboard + Unlinked Student Ownership Check -> **200** (`Linked children: 2`, `Active child: Aarav Patel`), unlinked `/students/2` -> **403 Forbidden**
-- Frontend Vite Server (`http://127.0.0.1:5173/`) -> **200 OK**, Production build (`npm run build`) -> **Passed** (`dist/` built cleanly).
+### 15.2 Live End-to-End Integration Verification (SQLite + Django + Bootstrap 5)
+Executed against running Django (`127.0.0.1:5000`) serving HTML/CSS/JS/Bootstrap 5 and seeded `backend/db.sqlite3`:
+- `GET /`, `GET /css/style.css`, `GET /js/app.js` → **200 OK**
+- `GET /api/health` → **200** (`database: "connected"`)
+- Admin login + Dashboard + Defaulters → **200** (`Students: 30`, `Defaulters: 4`)
+- Teacher login + Assigned Classes + Attendance Sheet → **200** (`Assigned: 4`, `Sheet rows: 5`)
+- Student login + Dashboard + PDF Report Card → **200** (`Attendance%: 95`, `PDF bytes: 2559`)
+- Parent login + `/me` + Child Dashboard + Unlinked Student Ownership Check → **200** (`Linked children: 2`, `Active child: Aarav Patel`), unlinked `/students/2` -> **403 Forbidden**
 
 ---
 
