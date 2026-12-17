@@ -1,9 +1,6 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
-import pymysql
-
-pymysql.install_as_MySQLdb()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env', override=True)
@@ -33,39 +30,22 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'edutrack_api.urls'
 WSGI_APPLICATION = 'edutrack_api.wsgi.application'
 
-DB_HOST = os.getenv('DB_HOST', '127.0.0.1')
-DB_PORT = os.getenv('DB_PORT', '3306')
-DB_USER = os.getenv('DB_USER', 'root')
-DB_PASSWORD = os.getenv('DB_PASSWORD', '')
-DB_NAME = os.getenv('DB_NAME', 'edutrack')
-DB_SSL = os.getenv('DB_SSL', 'false').lower() == 'true' or 'tidbcloud.com' in DB_HOST
-
-DB_OPTIONS = {'charset': 'utf8mb4'}
-if DB_SSL:
-    DB_OPTIONS['ssl'] = {'ssl_mode': 'VERIFY_IDENTITY'}
-
+# SQLite3 Database Configuration
+SQLITE_PATH = os.getenv('SQLITE_PATH', str(BASE_DIR / 'db.sqlite3'))
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': DB_NAME,
-        'USER': DB_USER,
-        'PASSWORD': DB_PASSWORD,
-        'HOST': DB_HOST,
-        'PORT': DB_PORT,
-        'OPTIONS': DB_OPTIONS,
-        'CONN_MAX_AGE': 60,
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': SQLITE_PATH,
     }
 }
 
 # CORS configuration
-raw_cors = os.getenv('CORS_ORIGIN', 'http://localhost:5173')
+raw_cors = os.getenv('CORS_ORIGIN', 'http://localhost:5173,http://127.0.0.1:5000,http://localhost:5000')
 CORS_ALLOWED_ORIGINS = [
     o.strip() if o.strip().startswith(('http://', 'https://')) else f'https://{o.strip()}'
     for o in raw_cors.split(',')
     if o.strip()
 ]
-if 'http://localhost:5173' in CORS_ALLOWED_ORIGINS and 'http://127.0.0.1:5173' not in CORS_ALLOWED_ORIGINS:
-    CORS_ALLOWED_ORIGINS.append('http://127.0.0.1:5173')
 
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r'^https://edutrack(?:-[a-z0-9-]+)?\.onrender\.com$',
@@ -92,10 +72,9 @@ REST_FRAMEWORK = {
     'UNAUTHENTICATED_USER': None,
 }
 
-# Serve built React frontend in single-service deployments
-FRONTEND_DIST_DIR = BASE_DIR.parent / 'frontend' / 'dist'
-STATIC_URL = '/assets/'
-STATICFILES_DIRS = [FRONTEND_DIST_DIR / 'assets'] if (FRONTEND_DIST_DIR / 'assets').exists() else []
+# Serve static HTML/CSS/JS/Bootstrap frontend directly
+FRONTEND_DIR = BASE_DIR.parent / 'frontend'
+STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 LANGUAGE_CODE = 'en-us'

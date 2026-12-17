@@ -48,21 +48,21 @@ def custom_exception_handler(exc, context):
 
     if isinstance(exc, IntegrityError):
         msg = str(exc)
-        if 'uq_users_email' in msg:
+        if 'uq_users_email' in msg or 'users.email' in msg:
             friendly = 'Email address is already registered'
-        elif 'uq_students_admission_no' in msg:
+        elif 'uq_students_admission_no' in msg or 'students.admission_no' in msg:
             friendly = 'Admission number already exists'
-        elif 'uq_students_section_roll' in msg:
+        elif 'uq_students_section_roll' in msg or ('students.section_id' in msg and 'students.roll_no' in msg):
             friendly = 'Roll number is already assigned in this section'
-        elif 'uq_teachers_emp_code' in msg:
+        elif 'uq_teachers_emp_code' in msg or 'teachers.employee_code' in msg:
             friendly = 'Employee code already exists'
-        elif 'Duplicate' in msg or '1062' in msg:
+        elif 'Duplicate' in msg or '1062' in msg or 'UNIQUE constraint failed' in msg:
             friendly = 'Duplicate record already exists'
         else:
             friendly = 'Database constraint check failed'
         return Response(
             {'success': False, 'message': friendly, 'data': None, 'errors': None},
-            status=409 if 'Duplicate' in msg or '1062' in msg else 400,
+            status=409 if ('Duplicate' in msg or '1062' in msg or 'UNIQUE constraint failed' in msg) else 400,
         )
 
     response = exception_handler(exc, context)

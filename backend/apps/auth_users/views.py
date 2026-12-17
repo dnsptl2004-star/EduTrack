@@ -88,7 +88,7 @@ class LoginView(APIView):
             log_audit(user['id'], 'LOGIN_FAILED', 'auth', user['id'], {'reason': 'Wrong password'}, ip)
             raise ApiError(401, 'Invalid email or password')
 
-        execute('UPDATE users SET last_login_at = NOW() WHERE id = %s', [user['id']])
+        execute('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = %s', [user['id']])
 
         exp = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
             seconds=_parse_expires_seconds(settings.JWT_EXPIRES_IN)
@@ -286,7 +286,7 @@ class UserDetailView(APIView):
             t_rows = query('SELECT id FROM teachers WHERE user_id = %s', [user_id])
             for t in t_rows:
                 tid = t['id']
-                execute('DELETE sub FROM assignment_submissions sub JOIN assignments a ON a.id = sub.assignment_id WHERE a.teacher_id = %s', [tid])
+                execute('DELETE FROM assignment_submissions WHERE assignment_id IN (SELECT id FROM assignments WHERE teacher_id = %s)', [tid])
                 execute('DELETE FROM assignments WHERE teacher_id = %s', [tid])
                 execute('DELETE FROM timetable WHERE teacher_id = %s', [tid])
                 execute('DELETE FROM teacher_assignments WHERE teacher_id = %s', [tid])

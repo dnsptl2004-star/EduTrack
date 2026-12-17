@@ -1,0 +1,146 @@
+:root {
+  --et-navy-900: #0f172a;
+  --et-navy-950: #172554;
+  --et-blue-600: #2563eb;
+  --et-blue-700: #1d4ed8;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+h1, h2, h3, h4, h5, .fw-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+/* Executive Navy Sidebar */
+.et-sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--et-navy-900) 0%, var(--et-navy-950) 50%, var(--et-navy-900) 100%);
+  color: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.et-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  color: #cbd5e1;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.et-nav-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.et-nav-link.active {
+  background: var(--et-blue-600);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
+}
+
+.et-topbar {
+  height: 64px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.et-card {
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.et-stat-card {
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-top-width: 4px;
+  border-radius: 1rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.et-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+.et-stat-blue { border-top-color: #2563eb; }
+.et-stat-emerald { border-top-color: #059669; }
+.et-stat-amber { border-top-color: #d97706; }
+.et-stat-red { border-top-color: #dc2626; }
+
+.et-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--et-blue-600);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Timetable Matrix */
+.et-tt-header th {
+  background: linear-gradient(90deg, #0f172a, #172554, #0f172a);
+  color: #ffffff;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.et-tt-slot {
+  border-radius: 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+}
+
+.et-tt-free {
+  height: 76px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Attendance Calendar */
+.et-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.et-cal-cell {
+  min-height: 54px;
+  border-radius: 0.6rem;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  background: #ffffff;
+}
+
+.et-cal-present { background: #dcfce7; border-color: #86efac; color: #166534; }
+.et-cal-absent { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+.et-cal-late { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+.et-cal-excused { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }

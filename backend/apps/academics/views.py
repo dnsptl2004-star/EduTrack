@@ -208,7 +208,7 @@ class ClassSubjectsView(APIView):
         _require_admin(request.user)
         d = request.data
         cs_id, _ = execute(
-            'INSERT INTO class_subjects (class_id, subject_id, is_active) VALUES (%s, %s, 1) ON DUPLICATE KEY UPDATE is_active = 1',
+            'INSERT INTO class_subjects (class_id, subject_id, is_active) VALUES (%s, %s, 1) ON CONFLICT(class_id, subject_id) DO UPDATE SET is_active = 1',
             [d['classId'], d['subjectId']],
         )
         log_audit(request.user.id, 'CLASS_SUBJECT_ASSIGNED', 'class_subjects', cs_id or f"{d['classId']}:{d['subjectId']}", d, get_client_ip(request))
@@ -252,7 +252,7 @@ def _link_guardian_internal(student_id, g_data):
 
     execute(
         '''INSERT INTO student_guardian (student_id, guardian_id, relationship, is_primary) VALUES (%s, %s, %s, 1)
-           ON DUPLICATE KEY UPDATE relationship = VALUES(relationship)''',
+           ON CONFLICT(student_id, guardian_id) DO UPDATE SET relationship = excluded.relationship''',
         [student_id, guardian_id, g_data.get('relationship') or 'Guardian'],
     )
     return guardian_id
@@ -587,7 +587,7 @@ class TeacherDetailView(APIView):
             if not existing:
                 raise ApiError(404, 'Teacher not found')
             uid = existing[0]['user_id']
-            execute('DELETE sub FROM assignment_submissions sub JOIN assignments a ON a.id = sub.assignment_id WHERE a.teacher_id = %s', [teacher_id])
+            execute('DELETE FROM assignment_submissions WHERE assignment_id IN (SELECT id FROM assignments WHERE teacher_id = %s)', [teacher_id])
             execute('DELETE FROM assignments WHERE teacher_id = %s', [teacher_id])
             execute('DELETE FROM timetable WHERE teacher_id = %s', [teacher_id])
             execute('DELETE FROM teacher_assignments WHERE teacher_id = %s', [teacher_id])
@@ -679,7 +679,7 @@ class TeacherAssignmentsView(APIView):
         execute(
             '''INSERT INTO teacher_assignments (teacher_id, class_id, section_id, subject_id, is_active)
                VALUES (%s, %s, %s, %s, 1)
-               ON DUPLICATE KEY UPDATE teacher_id = VALUES(teacher_id), is_active = 1''',
+               ON CONFLICT(section_id, subject_id) DO UPDATE SET teacher_id = excluded.teacher_id, is_active = 1''',
             [d['teacherId'], d['classId'], d['sectionId'], d['subjectId']],
         )
         log_audit(request.user.id, 'TEACHER_ASSIGNED', 'teacher_assignments', None, d, get_client_ip(request))

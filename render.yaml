@@ -3,7 +3,7 @@ services:
     name: edutrack
     runtime: python
     plan: free
-    buildCommand: pip install -r backend/requirements.txt && npm install --prefix frontend --include=dev && npm run build --prefix frontend
+    buildCommand: pip install -r backend/requirements.txt && python database/init_sqlite.py
     startCommand: cd backend && gunicorn edutrack_api.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /api/health
     envVars:
@@ -13,15 +13,3 @@ services:
         value: 1h
       - key: JWT_SECRET
         generateValue: true
-      - key: DB_SSL
-        value: "true"
-      - key: DB_HOST
-        sync: false
-      - key: DB_PORT
-        value: "4000"
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
-      - key: DB_NAME
-        value: edutrack-db

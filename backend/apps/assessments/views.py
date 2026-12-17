@@ -136,7 +136,7 @@ def _list_announcements(user, include_expired=False):
     where = ['a.is_active = 1']
     params = []
     if user.role != 'admin' or not include_expired:
-        where.append('(a.expires_at IS NULL OR a.expires_at >= NOW())')
+        where.append('(a.expires_at IS NULL OR a.expires_at >= CURRENT_TIMESTAMP)')
 
     if user.role == 'teacher':
         where.append("(a.target_type = 'all' OR (a.target_type = 'role' AND a.target_role = 'teacher'))")
@@ -221,7 +221,7 @@ class ExamSubjectsView(APIView):
         execute(
             '''INSERT INTO exam_subjects (exam_id, class_id, subject_id, exam_date, max_marks, pass_marks)
                VALUES (%s, %s, %s, %s, %s, %s)
-               ON DUPLICATE KEY UPDATE exam_date = VALUES(exam_date), max_marks = VALUES(max_marks), pass_marks = VALUES(pass_marks)''',
+               ON CONFLICT(exam_id, class_id, subject_id) DO UPDATE SET exam_date = excluded.exam_date, max_marks = excluded.max_marks, pass_marks = excluded.pass_marks''',
             [exam_id, d['classId'], d['subjectId'], d['examDate'], d.get('maxMarks', 100), d.get('passMarks', 40)],
         )
         log_audit(request.user.id, 'EXAM_SUBJECT_ADDED', 'exam_subjects', f"{exam_id}:{d['classId']}:{d['subjectId']}", d, get_client_ip(request))
@@ -297,7 +297,7 @@ class ExamMarksEntryView(APIView):
                 execute(
                     '''INSERT INTO marks (exam_subject_id, student_id, marks_obtained, remarks, entered_by)
                        VALUES (%s, %s, %s, %s, %s)
-                       ON DUPLICATE KEY UPDATE marks_obtained = VALUES(marks_obtained), remarks = VALUES(remarks), entered_by = VALUES(entered_by)''',
+                       ON CONFLICT(exam_subject_id, student_id) DO UPDATE SET marks_obtained = excluded.marks_obtained, remarks = excluded.remarks, entered_by = excluded.entered_by''',
                     [es['id'], row['studentId'], row['marksObtained'], row.get('remarks') or None, request.user.id],
                 )
 
@@ -520,7 +520,7 @@ class AdminDashboardView(APIView):
         defaulters = query(
             '''SELECT COUNT(*) AS cnt FROM (
                  SELECT student_id FROM attendance GROUP BY student_id
-                 HAVING (SUM(CASE WHEN status IN ('present','late','excused') THEN 1 ELSE 0 END) / COUNT(*)) * 100 < 75
+                 HAVING (SUM(CASE WHEN status IN ('present','late','excused') THEN 1 ELSE 0 END) * 100.0 / COUNT(*)) < 75
                ) d'''
         )[0]['cnt']
         return api_response('Admin dashboard loaded', {
@@ -559,8 +559,8 @@ class TeacherDashboardView(APIView):
             [t['id']],
         )[0]['pendingCount']
         sec_att = query(
-            '''SELECT CONCAT(c.code, '-', sec.name) AS sectionName,
-                      ROUND((SUM(CASE WHEN a.status IN ('present','late','excused') THEN 1 ELSE 0 END) / COUNT(a.id)) * 100, 1) AS percentage
+            '''SELECT (c.code || '-' || sec.name) AS sectionName,
+                      ROUND((SUM(CASE WHEN a.status IN ('present','late','excused') THEN 1 ELSE 0 END) * 100.0 / COUNT(a.id)), 1) AS percentage
                FROM teacher_assignments ta
                JOIN classes c ON c.id = ta.class_id JOIN sections sec ON sec.id = ta.section_id
                JOIN attendance a ON a.section_id = ta.section_id
@@ -683,7 +683,7 @@ class AttendanceReportView(APIView):
             where.append('st.section_id = %s')
             params.append(int(request.query_params['sectionId']))
         if request.query_params.get('month'):
-            where.append("DATE_FORMAT(a.attendance_date, '%%Y-%%m') = %s")
+            where.append("strftime('%%Y-%%m', a.attendance_date) = %s")
             params.append(request.query_params['month'])
 
         rows = query(
@@ -692,7 +692,7 @@ class AttendanceReportView(APIView):
                        COUNT(a.id) AS total_days,
                        SUM(CASE WHEN a.status IN ('present','late','excused') THEN 1 ELSE 0 END) AS attended_days,
                        SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END) AS absent_days,
-                       COALESCE(ROUND((SUM(CASE WHEN a.status IN ('present','late','excused') THEN 1 ELSE 0 END) / NULLIF(COUNT(a.id), 0)) * 100, 2), 0) AS percentage
+                       COALESCE(ROUND((SUM(CASE WHEN a.status IN ('present','late','excused') THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(a.id), 0)), 2), 0) AS percentage
                 FROM students st JOIN users u ON u.id = st.user_id
                 JOIN classes c ON c.id = st.class_id JOIN sections sec ON sec.id = st.section_id
                 LEFT JOIN attendance a ON a.student_id = st.id

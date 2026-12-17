@@ -22,7 +22,7 @@ def get_student_attendance_data(user, student_id, month=None):
     sql = 'SELECT id, attendance_date, status, remarks FROM attendance WHERE student_id = %s'
     params = [student_id]
     if month:
-        sql += " AND DATE_FORMAT(attendance_date, '%%Y-%%m') = %s"
+        sql += " AND strftime('%%Y-%%m', attendance_date) = %s"
         params.append(month)
     sql += ' ORDER BY attendance_date DESC'
     records = query(sql, params)
@@ -79,7 +79,7 @@ def get_defaulters_data(user, params_dict):
                    c.name AS class_name, sec.name AS section_name,
                    COUNT(a.id) AS total_days,
                    SUM(CASE WHEN a.status IN ('present', 'late', 'excused') THEN 1 ELSE 0 END) AS attended_days,
-                   ROUND((SUM(CASE WHEN a.status IN ('present', 'late', 'excused') THEN 1 ELSE 0 END) / COUNT(a.id)) * 100, 2) AS percentage
+                   ROUND((SUM(CASE WHEN a.status IN ('present', 'late', 'excused') THEN 1 ELSE 0 END) * 100.0 / COUNT(a.id)), 2) AS percentage
             FROM students st
             JOIN users u ON u.id = st.user_id
             JOIN classes c ON c.id = st.class_id
@@ -152,7 +152,7 @@ class AttendanceBulkView(APIView):
                 execute(
                     '''INSERT INTO attendance (student_id, class_id, section_id, attendance_date, status, remarks, marked_by)
                        VALUES (%s, %s, %s, %s, %s, %s, %s)
-                       ON DUPLICATE KEY UPDATE status = VALUES(status), remarks = VALUES(remarks), marked_by = VALUES(marked_by)''',
+                       ON CONFLICT(student_id, attendance_date) DO UPDATE SET status = excluded.status, remarks = excluded.remarks, marked_by = excluded.marked_by''',
                     [rec['studentId'], class_id, section_id, att_date_str, rec['status'], rec.get('remarks') or None, request.user.id],
                 )
 
@@ -233,7 +233,9 @@ class TimetableView(APIView):
                 JOIN teachers t ON t.id = tt.teacher_id
                 JOIN users u ON u.id = t.user_id
                 WHERE {' AND '.join(where)}
-                ORDER BY FIELD(tt.day_of_week, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'), tt.period_number ASC''',
+                ORDER BY CASE tt.day_of_week
+                    WHEN 'Monday' THEN 1 WHEN 'Tuesday' THEN 2 WHEN 'Wednesday' THEN 3
+                    WHEN 'Thursday' THEN 4 WHEN 'Friday' THEN 5 WHEN 'Saturday' THEN 6 ELSE 7 END, tt.period_number ASC''',
             params,
         )
         return api_response('Timetable fetched successfully', rows)
@@ -401,12 +403,12 @@ class AssignmentSubmitView(APIView):
         d = request.data
         execute(
             '''INSERT INTO assignment_submissions (assignment_id, student_id, submission_text, submission_link, submitted_at, submission_status)
-               VALUES (%s, %s, %s, %s, NOW(), %s)
-               ON DUPLICATE KEY UPDATE
-                 submission_text = VALUES(submission_text),
-                 submission_link = VALUES(submission_link),
-                 submitted_at = NOW(),
-                 submission_status = VALUES(submission_status)''',
+               VALUES (%s, %s, %s, %s, CURRENT_TIMESTAMP, %s)
+               ON CONFLICT(assignment_id, student_id) DO UPDATE SET
+                 submission_text = excluded.submission_text,
+                 submission_link = excluded.submission_link,
+                 submitted_at = CURRENT_TIMESTAMP,
+                 submission_status = excluded.submission_status''',
             [assignment_id, st['id'], d.get('submissionText') or None, d.get('submissionLink') or None, status],
         )
         log_audit(request.user.id, 'ASSIGNMENT_SUBMITTED', 'assignment_submissions', f"{assignment_id}:{st['id']}", {'status': status}, get_client_ip(request))
@@ -459,7 +461,7 @@ class GradeSubmissionView(APIView):
             raise ApiError(400, f"Marks cannot exceed maximum marks ({sub['max_marks']})")
 
         execute(
-            'UPDATE assignment_submissions SET marks_obtained = %s, feedback = %s, graded_by = %s, graded_at = NOW() WHERE id = %s',
+            'UPDATE assignment_submissions SET marks_obtained = %s, feedback = %s, graded_by = %s, graded_at = CURRENT_TIMESTAMP WHERE id = %s',
             [marks_val, request.data.get('feedback') or None, request.user.id, submission_id],
         )
         log_audit(request.user.id, 'ASSIGNMENT_GRADED', 'assignment_submissions', submission_id, {'marksObtained': marks_val}, get_client_ip(request))
