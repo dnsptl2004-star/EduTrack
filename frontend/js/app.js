@@ -569,8 +569,9 @@
           <td><span class="badge text-bg-primary">${esc(r.class_name)} - ${esc(r.section_name)}</span></td>
           <td>${esc(r.roll_no)}</td>
           <td>
-            <button class="btn btn-sm btn-outline-primary view-st" data-id="${r.id}"><i class="bi bi-eye"></i></button>
-            <button class="btn btn-sm btn-outline-danger del-st" data-id="${r.id}" data-name="${esc(r.full_name)}"><i class="bi bi-trash"></i></button>
+            <button class="btn btn-sm btn-outline-primary view-st" data-id="${r.id}" title="View"><i class="bi bi-eye"></i></button>
+            <button class="btn btn-sm btn-outline-secondary edit-st" data-id="${r.id}" title="Edit"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger del-st" data-id="${r.id}" data-name="${esc(r.full_name)}" title="Remove"><i class="bi bi-trash"></i></button>
           </td>
         </tr>`
         )
@@ -588,6 +589,41 @@
             `<p><strong>Name:</strong> ${esc(st.full_name)}</p><p><strong>Adm No:</strong> ${esc(st.admission_no)}</p><p><strong>Class:</strong> ${esc(st.class_name)} - ${esc(st.section_name)}</p><p><strong>Email:</strong> ${esc(st.email)}</p>
              <hr/><h6>Guardians</h6>${(st.guardians || []).map((g) => `<div class="small border rounded p-2 mb-1">${esc(g.full_name)} (${esc(g.relationship)}) — ${esc(g.email)}</div>`).join('') || '<p class="small text-muted">None</p>'}`
           );
+        })
+      );
+
+      document.querySelectorAll('.edit-st').forEach((b) =>
+        b.addEventListener('click', async () => {
+          const st = await api.get(`/students/${b.dataset.id}`);
+          openModal(
+            'Edit Student',
+            `<form id="editStForm" class="row g-2">
+              <div class="col-sm-6"><label class="form-label small">Full Name</label><input id="eStName" class="form-control form-control-sm" value="${esc(st.full_name)}" required /></div>
+              <div class="col-sm-6"><label class="form-label small">Phone</label><input id="eStPhone" class="form-control form-control-sm" value="${esc(st.phone || '')}" /></div>
+              <div class="col-sm-4"><label class="form-label small">Roll No</label><input id="eStRoll" class="form-control form-control-sm" value="${esc(st.roll_no)}" required /></div>
+              <div class="col-sm-4"><label class="form-label small">Class</label><select id="eStCls" class="form-select form-select-sm">${classes.map((c) => `<option value="${c.id}" ${Number(c.id) === Number(st.class_id) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+              <div class="col-sm-4"><label class="form-label small">Section</label><select id="eStSec" class="form-select form-select-sm">${sections.map((s) => `<option value="${s.id}" ${Number(s.id) === Number(st.section_id) ? 'selected' : ''}>${esc(s.class_name)} - ${esc(s.name)}</option>`).join('')}</select></div>
+              <div class="col-12 text-end mt-3"><button type="submit" class="btn btn-primary btn-sm">Save Changes</button></div>
+            </form>`
+          );
+          document.getElementById('editStForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+              await api.put(`/students/${b.dataset.id}`, {
+                fullName: document.getElementById('eStName').value,
+                phone: document.getElementById('eStPhone').value,
+                rollNo: document.getElementById('eStRoll').value,
+                classId: Number(document.getElementById('eStCls').value),
+                sectionId: Number(document.getElementById('eStSec').value),
+                gender: st.gender || 'Male',
+              });
+              closeModal();
+              showToast('Student updated');
+              load();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
         })
       );
 
@@ -727,8 +763,9 @@
                     <td>${esc(t.department)}</td>
                     <td><span class="badge text-bg-primary">${t.assignment_count} subj / ${t.weekly_periods} hrs</span></td>
                     <td>
-                      <button class="btn btn-sm btn-outline-primary wl-btn" data-id="${t.id}"><i class="bi bi-briefcase"></i></button>
-                      <button class="btn btn-sm btn-outline-danger del-t" data-id="${t.id}" data-name="${esc(t.full_name)}"><i class="bi bi-trash"></i></button>
+                      <button class="btn btn-sm btn-outline-primary wl-btn" data-id="${t.id}" title="Workload"><i class="bi bi-briefcase"></i></button>
+                      <button class="btn btn-sm btn-outline-secondary edit-t" data-id="${t.id}" data-name="${esc(t.full_name)}" data-dept="${esc(t.department)}" data-qual="${esc(t.qualification)}" data-phone="${esc(t.phone || '')}" title="Edit"><i class="bi bi-pencil"></i></button>
+                      <button class="btn btn-sm btn-outline-danger del-t" data-id="${t.id}" data-name="${esc(t.full_name)}" title="Remove"><i class="bi bi-trash"></i></button>
                     </td>
                   </tr>`
                   )
@@ -746,6 +783,37 @@
             `<p><strong>${esc(w.teacher.full_name)}</strong> (${esc(w.teacher.department)}) — ${w.weeklyPeriods} hrs/week</p>
              ${(w.assignments || []).map((a) => `<div class="border rounded p-2 mb-1 small">${esc(a.subject_code)} ${esc(a.subject_name)} — ${esc(a.class_name)}-${esc(a.section_name)}</div>`).join('')}`
           );
+        })
+      );
+
+      document.querySelectorAll('.edit-t').forEach((b) =>
+        b.addEventListener('click', () => {
+          openModal(
+            'Edit Teacher',
+            `<form id="editTForm" class="vstack gap-2">
+              <input id="eTName" class="form-control form-control-sm" value="${esc(b.dataset.name)}" placeholder="Full Name" required />
+              <input id="eTPhone" class="form-control form-control-sm" value="${esc(b.dataset.phone)}" placeholder="Phone" />
+              <input id="eTDept" class="form-control form-control-sm" value="${esc(b.dataset.dept)}" placeholder="Department" required />
+              <input id="eTQual" class="form-control form-control-sm" value="${esc(b.dataset.qual)}" placeholder="Qualification" required />
+              <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+            </form>`
+          );
+          document.getElementById('editTForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+              await api.put(`/teachers/${b.dataset.id}`, {
+                fullName: document.getElementById('eTName').value,
+                phone: document.getElementById('eTPhone').value,
+                department: document.getElementById('eTDept').value,
+                qualification: document.getElementById('eTQual').value,
+              });
+              closeModal();
+              showToast('Teacher updated');
+              load();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
         })
       );
 
@@ -801,35 +869,122 @@
 
   async function renderAdminAcademics(route) {
     renderLayout(route, '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>');
-    const [sessions, classes, sections, subjects] = await Promise.all([
-      api.get('/academics/sessions'),
-      api.get('/academics/classes'),
-      api.get('/academics/sections'),
-      api.get('/academics/subjects'),
-    ]);
-    document.getElementById('pageContent').innerHTML = `
-      <h3 class="fw-bold mb-3">Academic Structure</h3>
-      <div class="row g-3">
-        <div class="col-md-6"><div class="card et-card p-3 bg-white"><h6 class="fw-bold">Sessions</h6>${sessions.map((s) => `<div class="small py-1 border-bottom">${esc(s.name)} (${s.start_date} to ${s.end_date}) ${s.is_current ? '<span class="badge text-bg-success">Current</span>' : ''}</div>`).join('')}</div></div>
-        <div class="col-md-6"><div class="card et-card p-3 bg-white"><h6 class="fw-bold">Classes</h6>${classes.map((c) => `<div class="small py-1 border-bottom">${esc(c.code)} — ${esc(c.name)} (${c.student_count} students)</div>`).join('')}</div></div>
-        <div class="col-md-6"><div class="card et-card p-3 bg-white"><h6 class="fw-bold">Sections</h6>${sections.map((s) => `<div class="small py-1 border-bottom">${esc(s.class_name)} — Sec ${esc(s.name)} (Cap: ${s.capacity})</div>`).join('')}</div></div>
-        <div class="col-md-6"><div class="card et-card p-3 bg-white"><h6 class="fw-bold">Subjects</h6>${subjects.map((s) => `<div class="small py-1 border-bottom">${esc(s.code)} — ${esc(s.name)} (${s.credits} cr)</div>`).join('')}</div></div>
-      </div>`;
+    async function load() {
+      const [sessions, classes, sections, subjects] = await Promise.all([
+        api.get('/academics/sessions'),
+        api.get('/academics/classes'),
+        api.get('/academics/sections'),
+        api.get('/academics/subjects'),
+      ]);
+      document.getElementById('pageContent').innerHTML = `
+        <h3 class="fw-bold mb-3">Academic Structure</h3>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="card et-card p-3 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold mb-0">Sessions</h6></div>
+              <form id="addSessForm" class="row g-1 mb-2">
+                <div class="col-4"><input id="sName" class="form-control form-control-sm" placeholder="2027-28" required /></div>
+                <div class="col-3"><input id="sStart" type="date" class="form-control form-control-sm" required /></div>
+                <div class="col-3"><input id="sEnd" type="date" class="form-control form-control-sm" required /></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">Add</button></div>
+              </form>
+              ${sessions.map((s) => `<div class="small py-1 border-bottom d-flex justify-content-between align-items-center"><span>${esc(s.name)} (${s.start_date} to ${s.end_date})</span>${s.is_current ? '<span class="badge text-bg-success">Current</span>' : `<button class="btn btn-xs btn-outline-primary set-cur" data-id="${s.id}">Set Current</button>`}</div>`).join('')}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card et-card p-3 bg-white">
+              <h6 class="fw-bold mb-2">Classes</h6>
+              <form id="addClsForm" class="row g-1 mb-2">
+                <div class="col-4"><select id="cSess" class="form-select form-select-sm">${sessions.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div>
+                <div class="col-4"><input id="cName" class="form-control form-control-sm" placeholder="Class Name" required /></div>
+                <div class="col-2"><input id="cCode" class="form-control form-control-sm" placeholder="Code" required /></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">Add</button></div>
+              </form>
+              ${classes.map((c) => `<div class="small py-1 border-bottom d-flex justify-content-between align-items-center"><span>${esc(c.code)} — ${esc(c.name)} (${c.student_count})</span><button class="btn btn-sm p-0 text-danger del-cls" data-id="${c.id}"><i class="bi bi-trash"></i></button></div>`).join('')}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card et-card p-3 bg-white">
+              <h6 class="fw-bold mb-2">Sections</h6>
+              <form id="addSecForm" class="row g-1 mb-2">
+                <div class="col-5"><select id="secCls" class="form-select form-select-sm">${classes.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+                <div class="col-3"><input id="secName" class="form-control form-control-sm" placeholder="Sec (C)" required /></div>
+                <div class="col-2"><input id="secCap" type="number" value="40" class="form-control form-control-sm" required /></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">Add</button></div>
+              </form>
+              ${sections.map((s) => `<div class="small py-1 border-bottom d-flex justify-content-between align-items-center"><span>${esc(s.class_name)} — Sec ${esc(s.name)} (Cap: ${s.capacity})</span><button class="btn btn-sm p-0 text-danger del-sec" data-id="${s.id}"><i class="bi bi-trash"></i></button></div>`).join('')}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card et-card p-3 bg-white">
+              <h6 class="fw-bold mb-2">Subjects</h6>
+              <form id="addSubForm" class="row g-1 mb-2">
+                <div class="col-3"><input id="subCode" class="form-control form-control-sm" placeholder="CS107" required /></div>
+                <div class="col-5"><input id="subName" class="form-control form-control-sm" placeholder="Subject Name" required /></div>
+                <div class="col-2"><input id="subCred" type="number" value="4" class="form-control form-control-sm" required /></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">Add</button></div>
+              </form>
+              ${subjects.map((s) => `<div class="small py-1 border-bottom d-flex justify-content-between align-items-center"><span>${esc(s.code)} — ${esc(s.name)} (${s.credits} cr)</span><button class="btn btn-sm p-0 text-danger del-sub" data-id="${s.id}"><i class="bi bi-trash"></i></button></div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+
+      document.getElementById('addSessForm').addEventListener('submit', async (e) => { e.preventDefault(); await api.post('/academics/sessions', { name: document.getElementById('sName').value, startDate: document.getElementById('sStart').value, endDate: document.getElementById('sEnd').value }); showToast('Session added'); load(); });
+      document.querySelectorAll('.set-cur').forEach((b) => b.addEventListener('click', async () => { await api.patch(`/academics/sessions/${b.dataset.id}/current`, {}); showToast('Current session updated'); load(); }));
+      document.getElementById('addClsForm').addEventListener('submit', async (e) => { e.preventDefault(); await api.post('/academics/classes', { sessionId: Number(document.getElementById('cSess').value), name: document.getElementById('cName').value, code: document.getElementById('cCode').value }); showToast('Class added'); load(); });
+      document.querySelectorAll('.del-cls').forEach((b) => b.addEventListener('click', async () => { await api.del(`/academics/classes/${b.dataset.id}`); showToast('Class removed'); load(); }));
+      document.getElementById('addSecForm').addEventListener('submit', async (e) => { e.preventDefault(); await api.post('/academics/sections', { classId: Number(document.getElementById('secCls').value), name: document.getElementById('secName').value, capacity: Number(document.getElementById('secCap').value) }); showToast('Section added'); load(); });
+      document.querySelectorAll('.del-sec').forEach((b) => b.addEventListener('click', async () => { await api.del(`/academics/sections/${b.dataset.id}`); showToast('Section removed'); load(); }));
+      document.getElementById('addSubForm').addEventListener('submit', async (e) => { e.preventDefault(); await api.post('/academics/subjects', { code: document.getElementById('subCode').value, name: document.getElementById('subName').value, credits: Number(document.getElementById('subCred').value) }); showToast('Subject added'); load(); });
+      document.querySelectorAll('.del-sub').forEach((b) => b.addEventListener('click', async () => { await api.del(`/academics/subjects/${b.dataset.id}`); showToast('Subject removed'); load(); }));
+    }
+    load();
   }
 
   async function renderAdminTeacherAssignments(route) {
     renderLayout(route, '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>');
-    const list = await api.get('/teachers/assignments');
-    document.getElementById('pageContent').innerHTML = `
-      <h3 class="fw-bold mb-3">Teacher Assignments</h3>
-      <div class="card et-card p-3 bg-white">
-        <div class="table-responsive">
-          <table class="table table-hover small align-middle">
-            <thead class="table-light"><tr><th>Teacher</th><th>Class</th><th>Section</th><th>Subject</th><th>Students</th></tr></thead>
-            <tbody>${list.map((a) => `<tr><td class="fw-semibold">${esc(a.teacher_name)}</td><td>${esc(a.class_name)}</td><td>${esc(a.section_name)}</td><td>${esc(a.subject_code)} - ${esc(a.subject_name)}</td><td>${a.student_count}</td></tr>`).join('')}</tbody>
-          </table>
+    async function load() {
+      const [list, teachersRes, sections, subjects] = await Promise.all([
+        api.get('/teachers/assignments'),
+        api.get('/teachers?limit=100'),
+        api.get('/academics/sections'),
+        api.get('/academics/subjects'),
+      ]);
+      const teachers = teachersRes.items || [];
+      document.getElementById('pageContent').innerHTML = `
+        <h3 class="fw-bold mb-3">Teacher Assignments</h3>
+        <div class="card et-card p-3 bg-white mb-3">
+          <form id="taForm" class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label small">Teacher</label><select id="taT" class="form-select form-select-sm">${teachers.map((t) => `<option value="${t.id}">${esc(t.full_name)}</option>`).join('')}</select></div>
+            <div class="col-md-4"><label class="form-label small">Section</label><select id="taSec" class="form-select form-select-sm">${sections.map((s) => `<option value="${s.id}" data-cls="${s.class_id}">${esc(s.class_name)} - ${esc(s.name)}</option>`).join('')}</select></div>
+            <div class="col-md-3"><label class="form-label small">Subject</label><select id="taSub" class="form-select form-select-sm">${subjects.map((s) => `<option value="${s.id}">${esc(s.code)} - ${esc(s.name)}</option>`).join('')}</select></div>
+            <div class="col-md-1"><button class="btn btn-primary btn-sm w-100">Assign</button></div>
+          </form>
         </div>
-      </div>`;
+        <div class="card et-card p-3 bg-white">
+          <div class="table-responsive">
+            <table class="table table-hover small align-middle">
+              <thead class="table-light"><tr><th>Teacher</th><th>Class</th><th>Section</th><th>Subject</th><th>Students</th><th>Action</th></tr></thead>
+              <tbody>${list.map((a) => `<tr><td class="fw-semibold">${esc(a.teacher_name)}</td><td>${esc(a.class_name)}</td><td>${esc(a.section_name)}</td><td>${esc(a.subject_code)} - ${esc(a.subject_name)}</td><td>${a.student_count}</td><td><button class="btn btn-sm btn-outline-danger del-ta" data-id="${a.id}"><i class="bi bi-trash"></i></button></td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>`;
+
+      document.getElementById('taForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const sel = document.getElementById('taSec');
+        await api.post('/teachers/assignments', {
+          teacherId: Number(document.getElementById('taT').value),
+          classId: Number(sel.options[sel.selectedIndex].dataset.cls),
+          sectionId: Number(sel.value),
+          subjectId: Number(document.getElementById('taSub').value),
+        });
+        showToast('Teacher assigned');
+        load();
+      });
+      document.querySelectorAll('.del-ta').forEach((b) => b.addEventListener('click', async () => { await api.del(`/teachers/assignments/${b.dataset.id}`); showToast('Assignment removed'); load(); }));
+    }
+    load();
   }
 
   async function renderAdminTimetable(route) {
@@ -1015,7 +1170,10 @@
       const res = await api.get('/users?limit=50');
       const rows = res.items || [];
       document.getElementById('pageContent').innerHTML = `
-        <h3 class="fw-bold mb-3">User Accounts</h3>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div><h3 class="fw-bold mb-0">User Accounts</h3><p class="small text-secondary mb-0">Create accounts, reset passwords, or remove users</p></div>
+          <button class="btn btn-primary btn-sm" id="btnAddUser"><i class="bi bi-plus-lg"></i> Add User</button>
+        </div>
         <div class="card et-card p-3 bg-white table-responsive">
           <table class="table table-hover small align-middle">
             <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
@@ -1030,7 +1188,7 @@
                   <td><span class="badge ${r.is_active ? 'text-bg-success' : 'text-bg-danger'}">${r.is_active ? 'Active' : 'Inactive'}</span></td>
                   <td>
                     <button class="btn btn-sm btn-outline-secondary rst-pw" data-id="${r.id}" title="Reset Password"><i class="bi bi-key"></i></button>
-                    ${Number(r.id) !== Number(state.user.id) ? `<button class="btn btn-sm btn-outline-danger del-u" data-id="${r.id}" data-name="${esc(r.full_name)}"><i class="bi bi-trash"></i></button>` : ''}
+                    ${Number(r.id) !== Number(state.user.id) ? `<button class="btn btn-sm btn-outline-danger del-u" data-id="${r.id}" data-name="${esc(r.full_name)}" title="Remove"><i class="bi bi-trash"></i></button>` : ''}
                   </td>
                 </tr>`
                 )
@@ -1038,6 +1196,35 @@
             </tbody>
           </table>
         </div>`;
+
+      document.getElementById('btnAddUser').addEventListener('click', () => {
+        openModal(
+          'Create User Account',
+          `<form id="uForm" class="vstack gap-2">
+            <input id="uName" class="form-control form-control-sm" placeholder="Full Name" required />
+            <input id="uEmail" type="email" class="form-control form-control-sm" placeholder="Email" required />
+            <input id="uPw" type="password" class="form-control form-control-sm" value="Demo@123" placeholder="Password" required />
+            <select id="uRole" class="form-select form-select-sm"><option value="admin">Admin</option><option value="teacher">Teacher</option><option value="student">Student</option><option value="parent">Parent</option></select>
+            <button type="submit" class="btn btn-primary btn-sm">Create User</button>
+          </form>`
+        );
+        document.getElementById('uForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await api.post('/users', {
+              fullName: document.getElementById('uName').value,
+              email: document.getElementById('uEmail').value,
+              password: document.getElementById('uPw').value,
+              role: document.getElementById('uRole').value,
+            });
+            closeModal();
+            showToast('User created');
+            load();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
+      });
 
       document.querySelectorAll('.rst-pw').forEach((b) =>
         b.addEventListener('click', async () => {
