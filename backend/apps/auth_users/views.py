@@ -12,7 +12,7 @@ from core.db import execute, query
 from core.exceptions import ApiError
 from core.pagination import build_pagination_meta, parse_pagination
 from core.permissions import require_roles
-from core.rate_limit import check_login_rate_limit
+from core.rate_limit import check_login_rate_limit, reset_login_rate_limit
 from core.response import api_response
 
 START_TIME = time.time()
@@ -89,6 +89,7 @@ class LoginView(APIView):
             raise ApiError(401, 'Invalid email or password')
 
         execute('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = %s', [user['id']])
+        reset_login_rate_limit(ip)
 
         exp = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
             seconds=_parse_expires_seconds(settings.JWT_EXPIRES_IN)
