@@ -211,6 +211,31 @@ class ExamsView(APIView):
         return api_response('Exam created successfully', query('SELECT * FROM exams WHERE id = %s LIMIT 1', [eid])[0], 201)
 
 
+class ExamDetailView(APIView):
+    permission_classes = [require_roles('admin')]
+
+    def put(self, request, exam_id):
+        if not query('SELECT id FROM exams WHERE id = %s AND is_active = 1 LIMIT 1', [exam_id]):
+            raise ApiError(404, 'Exam not found')
+        d = request.data
+        execute(
+            'UPDATE exams SET name = %s, exam_type = %s, start_date = %s, end_date = %s WHERE id = %s',
+            [d['name'], d.get('examType', 'mid_term'), d['startDate'], d['endDate'], exam_id],
+        )
+        log_audit(request.user.id, 'EXAM_UPDATED', 'exams', exam_id, {'name': d['name']}, get_client_ip(request))
+        return api_response('Exam updated successfully', query('SELECT * FROM exams WHERE id = %s LIMIT 1', [exam_id])[0])
+
+    def delete(self, request, exam_id):
+        if not query('SELECT id FROM exams WHERE id = %s AND is_active = 1 LIMIT 1', [exam_id]):
+            raise ApiError(404, 'Exam not found')
+        with with_transaction():
+            execute('DELETE FROM marks WHERE exam_subject_id IN (SELECT id FROM exam_subjects WHERE exam_id = %s)', [exam_id])
+            execute('DELETE FROM exam_subjects WHERE exam_id = %s', [exam_id])
+            execute('DELETE FROM exams WHERE id = %s', [exam_id])
+        log_audit(request.user.id, 'EXAM_DELETED', 'exams', exam_id, None, get_client_ip(request))
+        return api_response('Exam removed permanently')
+
+
 class ExamSubjectsView(APIView):
     permission_classes = [require_roles('admin')]
 
@@ -310,6 +335,18 @@ class ExamMarksEntryView(APIView):
             get_client_ip(request),
         )
         return api_response('Marks saved successfully', {'examSubjectId': es['id'], 'savedCount': len(marks_list)})
+
+
+class ExamMarkDeleteView(APIView):
+    permission_classes = [require_roles('admin')]
+
+    def delete(self, request, exam_id, student_id):
+        execute(
+            'DELETE FROM marks WHERE student_id = %s AND exam_subject_id IN (SELECT id FROM exam_subjects WHERE exam_id = %s)',
+            [student_id, exam_id],
+        )
+        log_audit(request.user.id, 'MARKS_DELETED', 'marks', f'exam:{exam_id}:student:{student_id}', None, get_client_ip(request))
+        return api_response('Student marks removed for this exam')
 
 
 class ExamResultsView(APIView):
